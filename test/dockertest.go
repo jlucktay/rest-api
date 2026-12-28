@@ -12,8 +12,12 @@ import (
 )
 
 // SetupDocker sets up a MongoDB container with dockertest and returns a purge function (which should be deferred)
-// and a connection string.
+// and a connection string. It skips the calling subtest in short mode.
 func SetupDocker(t *testing.T) (purge func(), cs string) {
+	if testing.Short() {
+		t.Skip("skipping MongoDB container in short mode")
+	}
+
 	is := is.New(t)
 	// Set up a disposable MongoDB container with Docker
 	t.Log("Docker/MongoDB starting...")
