@@ -100,6 +100,8 @@ in return.
 
 ## Testing
 
+Run `go test -short ./...` to skip the MongoDB subtests that start Docker containers. The in-memory tests still run.
+
 There is a Mage target to run tests across all packages in the repo:
 
 ``` shell

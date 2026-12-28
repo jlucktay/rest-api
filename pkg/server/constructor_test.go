@@ -14,34 +14,31 @@ import (
 )
 
 func TestNew(t *testing.T) {
-	is := is.New(t)
-
-	purgeFn, cs := test.SetupDocker(t)
-	defer purgeFn()
-
 	testCases := map[string]struct {
-		st         server.StorageType
-		expected   storage.PaymentStorage
-		connString string
+		st       server.StorageType
+		expected storage.PaymentStorage
 	}{
 		"In-memory storage (map); won't persist across app restarts": {
 			st:       server.InMemory,
 			expected: &inmemory.Storage{},
 		},
 		"Database storage (MongoDB); will persist across app restarts": {
-			st:         server.Mongo,
-			expected:   &jramongo.Storage{},
-			connString: cs,
+			st:       server.Mongo,
+			expected: &jramongo.Storage{},
 		},
 	}
 
 	for name, tC := range testCases {
 		name, tC := name, tC // pin!
 
-		t.Run(name, func(_ *testing.T) {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
 			var s *server.Server
-			if tC.connString != "" {
-				s = server.New(tC.st, true, tC.connString)
+			if tC.st == server.Mongo {
+				purgeFn, cs := test.SetupDocker(t)
+				defer purgeFn()
+
+				s = server.New(tC.st, true, cs)
 			} else {
 				s = server.New(tC.st, true)
 			}

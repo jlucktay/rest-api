@@ -15,28 +15,28 @@ import (
 )
 
 func TestStorage(t *testing.T) { //nolint:funlen
-	is := is.New(t)
-	randTestID := uuid.Must(uuid.NewV4())
+	testCases := map[string]func(*testing.T) storage.PaymentStorage{
+		"In-memory storage (map); won't persist across app restarts": func(*testing.T) storage.PaymentStorage {
+			return &inmemory.Storage{}
+		},
+		"Database storage (MongoDB); will persist across app restarts": func(t *testing.T) storage.PaymentStorage {
+			purgeFn, cs := test.SetupDocker(t)
+			t.Cleanup(purgeFn)
 
-	purgeFn, cs := test.SetupDocker(t)
-	defer purgeFn()
-
-	testCases := map[string]storage.PaymentStorage{
-		"In-memory storage (map); won't persist across app restarts": &inmemory.Storage{},
-
-		"Database storage (MongoDB); will persist across app restarts": jramongo.New(
-			jramongo.Option{Key: jramongo.Server, Value: cs},
-			jramongo.Option{Key: jramongo.Database, Value: "test"},
-			jramongo.Option{Key: jramongo.Collection, Value: "test-" + randTestID.String()},
-		),
+			return jramongo.New(
+				jramongo.Option{Key: jramongo.Server, Value: cs},
+				jramongo.Option{Key: jramongo.Database, Value: "test"},
+				jramongo.Option{Key: jramongo.Collection, Value: "test-" + uuid.Must(uuid.NewV4()).String()},
+			)
+		},
 	}
 
-	for name, tC := range testCases {
-		// pin! ref: https://github.com/golang/go/wiki/CommonMistakes#using-reference-to-loop-iterator-variable
-		name, tC := name, tC
+	for name, newStorage := range testCases {
+		name, newStorage := name, newStorage // pin!
 
 		t.Run(name, func(t *testing.T) {
-			// t.Parallel() // Don't use .Parallel() without pinning.
+			is := is.New(t)
+			tC := newStorage(t)
 
 			t.Logf("Current implementation based on: %s", reflect.TypeOf(tC))
 			is.NoErr(tC.Initialise())
